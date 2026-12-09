@@ -193,13 +193,21 @@ class Engine {
     const lastShot = list.at(-1)?.time || null;
     const awayMin = awaySince ? Math.round((now - new Date(awaySince).getTime()) / 60e3) : 0;
     const noShotMin = Math.round((now - new Date(lastShot || workingSince).getTime()) / 60e3);
+    // How long of a gap counts as "the tracker stopped":
+    // - nothing yet since clock-in / back from break: NO_SCREENSHOT_MINUTES + FIRST_SHOT_GRACE_MINUTES, because the first
+    //   screenshot can be late (random moment in the interval, then uploaded)
+    // - otherwise at least NO_SCREENSHOT_MINUTES, and at least 3x their own usual gap when they have 3+ screenshots,
+    //   so someone whose Jibble takes screenshots less often isn't flagged for their normal rhythm
+    const gaps = list.slice(1).map((s, i) => ms(list[i].time, s.time)).sort((a, b) => a - b);
+    const usual = gaps.length >= 2 ? gaps[Math.floor(gaps.length / 2)] / 60e3 : 0;
+    const noShotLimit = lastShot ? Math.max(CONFIG.noShotMin, Math.round(usual * 3)) : CONFIG.noShotMin + CONFIG.firstShotGraceMin;
     const frozen = frozenRuns(list, new Date(now).toISOString()).find((r) => r.ongoing) || null;
     return {
       frozen: frozen ? { since: frozen.from, minutes: Math.round((now - new Date(frozen.from).getTime()) / 60e3), shots: frozen.shots || 0 } : null,
       away: awaySince && awayMin >= CONFIG.awayMin ? { since: awaySince, minutes: awayMin } : null,
       blankStreak: awaySince ? list.filter((s) => new Date(s.time) >= new Date(awaySince!)).length : 0,
-      noScreenshots: !awaySince && noShotMin >= CONFIG.noShotMin ? noShotMin : null,
-      noShotsSince: !awaySince && noShotMin >= CONFIG.noShotMin ? lastShot || workingSince : null,
+      noScreenshots: !awaySince && noShotMin >= noShotLimit ? noShotMin : null,
+      noShotsSince: !awaySince && noShotMin >= noShotLimit ? lastShot || workingSince : null,
     };
   }
 

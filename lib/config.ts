@@ -18,6 +18,9 @@ export const CONFIG = {
   awayMin: num(process.env.AWAY_MINUTES, 20),
   noShotMin: num(process.env.NO_SCREENSHOT_MINUTES, 30),
   frozenMin: num(process.env.FROZEN_MINUTES, 30),
+  // Extra minutes before "no screenshots" when nothing has arrived yet since clock-in / back from break: Jibble's first
+  // screenshot can take a while to be taken and uploaded, so 30 min of silence right after clocking in isn't proof
+  firstShotGraceMin: num(process.env.FIRST_SHOT_GRACE_MINUTES, 30),
 
   breakAllowanceMin: num(process.env.BREAK_ALLOWANCE_MINUTES, 90),
   longBreakMin: num(process.env.LONG_BREAK_MINUTES, 45),

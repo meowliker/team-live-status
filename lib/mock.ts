@@ -25,6 +25,7 @@ const scenario: Sc[] = TEAM.map((_, i): Sc => {
   if (r === 3) return ['In', 130, i === 3 || i === 10 ? 3 : 0, true]; // i=10: blank screen, but on a shoot
   if (r === 4) return ['In', 70, 0, true];
   if (r === 5) return ['Out', 300, 0, false];
+  if (i === 13) return ['In', 45, 0, false]; // clocked in 45 min ago, first screenshot not here yet (not flagged yet)
   return ['In', 25, 0, false];
 });
 
@@ -62,6 +63,7 @@ export async function getNewShots(): Promise<Shot[]> {
     const sig = (k: number) => Buffer.from(Array.from({ length: 16 }, (_, b) => (i === 0 && k <= 4 ? 90 : (k * 31 + b * 17 + i * 7) % 255))).toString('base64');
     for (let k = count; k >= 1; k--) {
       if (i === 4 && k <= 4) continue;
+      if (i === 13) continue;
       out.push({ id: `${p.id}-${k}`, personId: p.id, time: min(k * 10 - 3), blank: k <= blanks, sig: sig(k) });
     }
   });
