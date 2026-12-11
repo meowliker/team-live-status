@@ -65,6 +65,17 @@ export const CONFIG = {
   manualEntryMinMin: num(process.env.MANUAL_ENTRY_MIN_MINUTES, 10),
   // Log the messages instead of sending them (always on in demo mode)
   slackDryRun: on(process.env.SLACK_DRY_RUN, false) || on(process.env.MOCK, false),
+
+  // ── Performance tab (editor KPI scoreboard) ──
+  // Only these "I am" names may edit the performance board (manual points, excuses, ROI inputs). Comma separated.
+  perfAdmins: (process.env.PERF_ADMINS ?? 'Apurwa').split(',').map((w) => w.trim()).filter(Boolean),
+  // Hours target per working day (Mon–Sat), and points per video set.
+  kpiHoursPerDay: num(process.env.KPI_HOURS_PER_DAY, 7),
+  kpiSetPoints: num(process.env.KPI_SET_POINTS, 1),
+  // The board recomputes once a day after this time (team timezone, HH:MM) so it's fresh each morning.
+  perfRefreshTime: (process.env.KPI_REFRESH_TIME ?? '11:30').trim(),
+  // Ads/ROAS section. Off until a Meta/Facebook integration is added (then the UI shows ad numbers).
+  perfAdsOn: on(process.env.KPI_ADS, false),
 };
 
 export const clickupOn = () => CONFIG.mock || !!(CONFIG.clickupToken && CONFIG.clickupTeamId);
