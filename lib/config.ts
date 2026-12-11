@@ -72,6 +72,15 @@ export const CONFIG = {
   // Hours target per working day (Mon–Sat), and points per video set.
   kpiHoursPerDay: num(process.env.KPI_HOURS_PER_DAY, 7),
   kpiSetPoints: num(process.env.KPI_SET_POINTS, 1),
+  // Winners (a ClickUp status). A creative the ads prove out: full winner and "mild winner". Counted for the
+  // assignee, in the month the task was last updated (ClickUp doesn't record when the status changed).
+  kpiWinnerStatuses: (process.env.KPI_WINNER_STATUSES ?? 'winner,mild winner').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean),
+  kpiWinnerPoints: num(process.env.KPI_WINNER_POINTS, 10),
+  kpiMildWinnerPoints: num(process.env.KPI_MILD_WINNER_POINTS, 5),
+  // Overdue: a set still in one of these ClickUp statuses after its due date (the editor still holds it). Once it
+  // reaches In Review or later it's never counted against them — a late review is the strategist's delay.
+  kpiOverdueStatuses: (process.env.KPI_OVERDUE_STATUSES ?? 'assigned,in progress').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean),
+  kpiOverduePoints: num(process.env.KPI_OVERDUE_POINTS, -2),
   // The board recomputes once a day after this time (team timezone, HH:MM) so it's fresh each morning.
   perfRefreshTime: (process.env.KPI_REFRESH_TIME ?? '11:30').trim(),
   // Ads/ROAS section. Off until a Meta/Facebook integration is added (then the UI shows ad numbers).
