@@ -9,6 +9,7 @@ import MonthReport from './MonthReport';
 import DailyReport from './DailyReport';
 import SetsSheet from './SetsSheet';
 import PointsBoard from './PointsBoard';
+import Performance from './Performance';
 
 
 type Filter = 'all' | 'working' | 'pool' | 'break' | 'attention' | 'out';
@@ -17,7 +18,7 @@ export default function Board() {
   const [data, setData] = useState<BoardState | null>(null);
   const [failed, setFailed] = useState(false);
   const [, setTick] = useState(0);
-  const [tab, setTab] = useState<'live' | 'day' | 'sets' | 'week' | 'month' | 'points'>('live');
+  const [tab, setTab] = useState<'live' | 'day' | 'sets' | 'week' | 'month' | 'points' | 'performance'>('live');
   const [dept, setDept] = useState('All');
   const [filter, setFilter] = useState<Filter>('all');
   const [me, setMe] = useState('');
@@ -30,7 +31,7 @@ export default function Board() {
     try {
       setMe(localStorage.getItem('me') || '');
       setDept(localStorage.getItem('dept') || 'All');
-      setTab((localStorage.getItem('tab') as 'live' | 'day' | 'sets' | 'week' | 'month' | 'points') || 'live');
+      setTab((localStorage.getItem('tab') as 'live' | 'day' | 'sets' | 'week' | 'month' | 'points' | 'performance') || 'live');
     } catch {}
     setAlerts(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
   }, []);
@@ -196,6 +197,7 @@ export default function Board() {
             <button className={tab === 'week' ? 'on' : ''} onClick={() => { setTab('week'); remember('tab', 'week'); }}>Weekly</button>
             <button className={tab === 'month' ? 'on' : ''} onClick={() => { setTab('month'); remember('tab', 'month'); }}>Monthly</button>
             <button className={tab === 'points' ? 'on' : ''} onClick={() => { setTab('points'); remember('tab', 'points'); }}>Points</button>
+            <button className={tab === 'performance' ? 'on' : ''} onClick={() => { setTab('performance'); remember('tab', 'performance'); }}>Performance</button>
           </div>
           <div className="grow" />
           <label className="me">I am <input value={me} placeholder="your name" onChange={(e) => { setMe(e.target.value); remember('me', e.target.value.trim()); }} /></label>
@@ -234,9 +236,11 @@ export default function Board() {
           })}
         </div>
 
-        <div className={`layout ${tab === 'sets' || tab === 'month' ? 'full' : ''}`}>
+        <div className={`layout ${tab === 'sets' || tab === 'month' || tab === 'performance' ? 'full' : ''}`}>
           <div>
-            {tab === 'week' ? (
+            {tab === 'performance' ? (
+              <Performance dept={dept} deptColor={deptColor} timezone={data.timezone} me={me} />
+            ) : tab === 'week' ? (
               <WeekReport dept={dept} deptColor={deptColor} />
             ) : tab === 'month' ? (
               <MonthReport dept={dept} deptColor={deptColor} />
@@ -337,7 +341,7 @@ export default function Board() {
             )}
           </div>
 
-          {tab !== 'sets' && tab !== 'month' && <aside className="panel feed">
+          {tab !== 'sets' && tab !== 'month' && tab !== 'performance' && <aside className="panel feed">
             <div className="ph"><h2>Live feed</h2></div>
             {data.events.length ? data.events.map((e, i) => (
               <div className="ev" key={i} style={{ ['--c' as string]: `var(--${{ working: 'work', break: 'break', out: 'out', pool: 'pool', pick: 'picked', alert: 'alert', timer: 'work' }[e.kind] || 'muted'})` }}>

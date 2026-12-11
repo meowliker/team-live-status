@@ -272,3 +272,82 @@ export type PointsState = {
   departments: string[];
   people: PointsPerson[];
 };
+
+// ───────────────────────── Performance (editor KPI scoreboard) ─────────────────────────
+export type PerfManual = {
+  id: string;
+  name: string;
+  date: string; // YYYY-MM-DD
+  at: string; // ISO when added
+  points: number; // + adds, − deducts
+  label: string;
+  note: string;
+  by: string;
+  excused?: { by: string; at: string; reason: string };
+};
+
+export type PerfRoi = { salaryInr: number; aiUsd: number; by: string; at: string };
+
+export type PerfAds = {
+  running: number;
+  purchases: number;
+  roas: number;
+  cpc: number;
+  ctr: number;
+  wins: number;
+  currency: string; // kept native, e.g. "INR" or "USD"
+  shopifyRoas: number | null;
+};
+
+export type PerfPerson = {
+  name: string;
+  department: string;
+  active: boolean;
+  rank?: number | null;
+  hours: number;
+  sets: number;
+  daysPresent: number;
+  target: number;
+  delta: number;
+  setPts: number;
+  hoursPts: number;
+  manualPts: number;
+  winnerPts: number;
+  overduePts: number;
+  total: number;
+  avgHours: number;
+  perDaySets: number;
+  manual: PerfManual[];
+  roi: PerfRoi | null;
+  ads: PerfAds | null;
+};
+
+export type PerfState = {
+  month: string;
+  generatedAt: string;
+  timezone: string;
+  hoursPerDay: number;
+  workingDays: number;
+  target: number;
+  setPoints: number;
+  admins: string[];
+  adsConnected: boolean;
+  departments: string[];
+  people: PerfPerson[];
+  upTo: string;
+};
+
+export type PerfFile = { manual: PerfManual[]; roi: Record<string, PerfRoi> };
+
+export type PerfEdit = {
+  action: 'add' | 'excuse' | 'unexcuse' | 'delete' | 'roi';
+  id?: string;
+  name?: string;
+  points?: number | string;
+  label?: string;
+  note?: string;
+  date?: string;
+  salary?: number | string;
+  ai?: number | string;
+  by?: string;
+};

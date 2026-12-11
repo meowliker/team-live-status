@@ -8,5 +8,7 @@ export async function register() {
     startSetsReport();
     const { startPoints } = await import('./lib/points');
     startPoints();
+    const { startPerformance } = await import('./lib/performance');
+    startPerformance();
   }
 }
