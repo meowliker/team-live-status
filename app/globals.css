@@ -445,6 +445,7 @@ table.perf-t { border-collapse: collapse; width: 100%; font-variant-numeric: tab
 .kv2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 8px 24px; }
 .kv-line { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .kv-line b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.perf-rules { margin-top: 16px; }
 .addwrap { display: flex; flex-direction: column; gap: 8px; }
 .addform { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .roi-l { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }

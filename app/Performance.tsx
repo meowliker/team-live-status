@@ -60,7 +60,8 @@ export default function Performance({ dept, deptColor, timezone, me }: { dept: s
   const active = people.filter((p) => p.active);
   const avg = active.length ? active.reduce((t, p) => t + p.total, 0) / active.length : 0;
   const topSets = [...active].sort((a, b) => b.sets - a.sets)[0];
-  const topHours = [...active].sort((a, b) => b.hours - a.hours)[0];
+  const totalWinners = active.reduce((t, p) => t + p.winners + p.mildWinners, 0);
+  const totalOverdue = active.reduce((t, p) => t + p.overdue, 0);
 
   return (
     <div className="panel week perf">
@@ -69,7 +70,7 @@ export default function Performance({ dept, deptColor, timezone, me }: { dept: s
           <button className="btn sm" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month">‹</button>
           <div>
             <h2>Performance · {monthLabel(month)}</h2>
-            <div className="hint">Editor KPI: +{data.setPoints} per set, ±1 per hour vs the {data.target} h target ({data.hoursPerDay} h × {data.workingDays} working days). {admin ? 'You can add points and ROI by hand.' : 'Only a manager can edit.'}</div>
+            <div className="hint">Editor KPI, live from ClickUp: sets (+1, +2 for new concept / AI video), ±1 per hour vs the {data.target} h target, +{data.winnerPoints} per winner / +{data.mildWinnerPoints} mild, {data.overduePoints} per overdue set. {admin ? 'You can add points and ROI by hand.' : 'Only a manager can edit.'}</div>
           </div>
           <button className="btn sm" disabled={month >= thisMonth} onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Next month">›</button>
         </div>
@@ -78,36 +79,62 @@ export default function Performance({ dept, deptColor, timezone, me }: { dept: s
         <button className={`chip ${month === shiftMonth(thisMonth, -1) ? 'on' : ''}`} onClick={() => setMonth(shiftMonth(thisMonth, -1))}>Last month</button>
       </div>
       {error && <div className="banner err" onClick={() => setError(null)}>⚠️ {error}</div>}
-      {!data.adsConnected && <div className="hint" style={{ marginTop: -4 }}>Ads ROAS isn’t connected yet — add Meta/Facebook and it will show here per person.</div>}
+      {!data.clickupOk && <div className="banner err" style={{ marginTop: -4 }}>ClickUp couldn’t be read, so sets are estimated from tracked time and winners/overdue show 0. They’ll fill in on the next refresh.</div>}
 
       <div className="wtiles">
         <div><span>Team average</span><b>{sg(avg)}</b><small>points, {active.length} people active</small></div>
         <div><span>Top scorer</span><b style={{ fontSize: 18 }}>{active[0]?.name.split(' ')[0] || '–'}</b><small>{active[0] ? `${sg(active[0].total)} points` : 'no data yet'}</small></div>
         <div><span>Most sets</span><b style={{ fontSize: 18 }}>{topSets?.name.split(' ')[0] || '–'}</b><small>{topSets ? `${topSets.sets} sets` : '–'}</small></div>
-        <div><span>Most hours</span><b style={{ fontSize: 18 }}>{topHours?.name.split(' ')[0] || '–'}</b><small>{topHours ? `${f1(topHours.hours)} h` : '–'}</small></div>
+        <div><span>Winners</span><b>{totalWinners}</b><small>{totalOverdue} overdue this month</small></div>
       </div>
 
       <div className="scroll">
         <table className="perf-t">
-          <thead><tr><th>#</th><th className="l">Member</th><th className="l">Role</th><th>Hours</th><th>Sets</th><th>Ads ROAS</th><th>Total</th></tr></thead>
+          <thead><tr><th>#</th><th className="l">Member</th><th className="l">Role</th><th>Hours</th><th>Sets</th><th>Winners</th><th>Overdue</th><th>Total</th></tr></thead>
           <tbody>
             {people.map((p) => (
               <PersonRow key={p.name} p={p} color={deptColor.get(p.department) || DEPT_COLORS[0]} open={open === p.name}
                 toggle={() => setOpen(open === p.name ? null : p.name)} admin={admin} act={act} month={month} thisMonth={thisMonth} />
             ))}
-            {!people.length && <tr><td colSpan={7}><div className="empty">No one to show for this filter.</div></td></tr>}
+            {!people.length && <tr><td colSpan={8}><div className="empty">No one to show for this filter.</div></td></tr>}
           </tbody>
         </table>
       </div>
+
+      <RulesNote data={data} />
     </div>
   );
 }
 
-const roasChip = (ads: PerfPerson['ads']) => {
-  if (!ads || !ads.running) return <span className="muted">–</span>;
-  const cls = ads.roas >= 1.2 ? 'good' : ads.roas >= 1 ? 'mid' : 'low';
-  return <span className={`roas ${cls}`}>{ads.roas.toFixed(2)}</span>;
-};
+/** Plain-language explanation of how points are counted, matching the artifact's Rules tab. */
+function RulesNote({ data }: { data: PerfState }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="perf-rules">
+      <button className="btn sm" onClick={() => setOpen(!open)}>{open ? 'Hide' : 'How points are counted'}</button>
+      {open && (
+        <div className="kv2" style={{ marginTop: 10 }}>
+          <div>
+            <Line label="Each video set closed" value="+1" cls="pos" />
+            <Line label="Set tagged “new concept” or “AI video”" value="+2" cls="pos" />
+            <Line label="Set tagged “winner variation”" value="+1" cls="pos" />
+            <Line label="Each hour over the hours target" value="+1" cls="pos" />
+            <Line label="Each hour short of the target" value="−1" cls="neg" />
+          </div>
+          <div>
+            <Line label="Creative becomes a winner" value={sg(data.winnerPoints)} cls="pos" />
+            <Line label="Creative becomes a mild winner" value={sg(data.mildWinnerPoints)} cls="pos" />
+            <Line label="Set still Assigned / In progress past its due date" value={sg(data.overduePoints)} cls="neg" />
+            <Line label="Added by hand (shoots, training, behaviour…)" value="±" />
+          </div>
+          <p className="hint" style={{ gridColumn: '1 / -1', margin: 0 }}>
+            A set is overdue only while the editor still holds it (Assigned or In progress). Once it reaches In Review or later it’s never counted against them — a late review is the strategist’s delay. The hours target is {data.hoursPerDay} h for each working day (Mon–Sat) in the month: {data.target} h over {data.workingDays} days. Winners count in the month ClickUp last updated the task. Sets, winners and overdue are read live from ClickUp; the board refreshes every morning after 11:30 IST.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function PersonRow({ p, color, open, toggle, admin, act, month, thisMonth }: {
   p: PerfPerson; color: string; open: boolean; toggle: () => void; admin: boolean;
@@ -122,11 +149,12 @@ function PersonRow({ p, color, open, toggle, admin, act, month, thisMonth }: {
         <td className="l"><span className="dept">{p.department}</span></td>
         <td>{p.active ? f1(p.hours) : <span className="muted">0</span>}</td>
         <td>{p.sets}</td>
-        <td>{roasChip(p.ads)}</td>
+        <td>{p.winners + p.mildWinners ? <span className="pos">{p.winners + p.mildWinners}</span> : <span className="muted">–</span>}</td>
+        <td>{p.overdue ? <span className="neg">{p.overdue}</span> : <span className="muted">–</span>}</td>
         <td><b className={p.total >= 0 ? 'pos' : 'neg'}>{sg(p.total)}</b></td>
       </tr>
       {open && (
-        <tr className="perf-detail"><td colSpan={7}>
+        <tr className="perf-detail"><td colSpan={8}>
           <div className="seg">
             <button className={view === 'why' ? 'on' : ''} onClick={() => setView('why')}>Why this score</button>
             <button className={view === 'numbers' ? 'on' : ''} onClick={() => setView('numbers')}>Numbers</button>
@@ -148,16 +176,17 @@ const Line = ({ label, value, cls }: { label: string; value: string; cls?: strin
 );
 
 function WhyView({ p }: { p: PerfPerson }) {
+  const winLabel = `Winners${p.mildWinners ? ` (${p.winners} full, ${p.mildWinners} mild)` : p.winners ? ` (${p.winners})` : ''}`;
   return (
     <div className="kv2">
       <div>
         <Line label={`Video sets (${p.sets})`} value={sg(p.setPts)} cls="pos" />
         <Line label={p.active ? `Hours vs target (${f1(p.hours)} / ${p.target} h)` : 'Hours'} value={p.active ? sg(p.hoursPts) : '–'} cls={p.hoursPts >= 0 ? 'pos' : 'neg'} />
-        <Line label="Added by hand" value={p.manualPts ? sg(p.manualPts) : '0'} cls={p.manualPts >= 0 ? 'pos' : 'neg'} />
+        <Line label={winLabel} value={p.winnerPts ? sg(p.winnerPts) : '0'} cls="pos" />
       </div>
       <div>
-        <Line label="Points on winners" value={p.winnerPts ? sg(p.winnerPts) : 'not set up'} />
-        <Line label="Overdue" value={p.overduePts ? sg(p.overduePts) : 'not set up'} />
+        <Line label={`Overdue sets${p.overdue ? ` (${p.overdue})` : ''}`} value={p.overduePts ? sg(p.overduePts) : '0'} cls={p.overduePts < 0 ? 'neg' : undefined} />
+        <Line label="Added by hand" value={p.manualPts ? sg(p.manualPts) : '0'} cls={p.manualPts >= 0 ? 'pos' : 'neg'} />
         <Line label="Total" value={sg(p.total)} cls={p.total >= 0 ? 'pos' : 'neg'} />
       </div>
     </div>
@@ -165,7 +194,6 @@ function WhyView({ p }: { p: PerfPerson }) {
 }
 
 function NumbersView({ p }: { p: PerfPerson }) {
-  const ads = p.ads;
   return (
     <div className="kv2">
       <div>
@@ -174,12 +202,14 @@ function NumbersView({ p }: { p: PerfPerson }) {
         <Line label="Avg hours / day" value={`${f1(p.avgHours)} h`} />
         <Line label="Sets closed" value={String(p.sets)} />
         <Line label="Sets / day" value={f1(p.perDaySets)} />
+        <Line label="Improvement vs target" value={`${sg(p.delta)} h`} cls={p.delta >= 0 ? 'pos' : 'neg'} />
       </div>
       <div>
-        <Line label="Improvement vs target" value={`${sg(p.delta)} h`} cls={p.delta >= 0 ? 'pos' : 'neg'} />
-        <Line label="Ads running" value={ads ? String(ads.running) : '—'} />
-        <Line label="Ads ROAS" value={ads && ads.running ? ads.roas.toFixed(2) : '—'} />
-        <Line label="Winning ads" value={ads ? String(ads.wins) : '—'} />
+        <Line label="New concept sets" value={String(p.newConcept)} />
+        <Line label="AI video sets" value={String(p.aiVideo)} />
+        <Line label="Winner variation sets" value={String(p.winnerVar)} />
+        <Line label="Winners / mild" value={`${p.winners} / ${p.mildWinners}`} />
+        <Line label="Overdue sets" value={String(p.overdue)} cls={p.overdue ? 'neg' : undefined} />
         <Line label="Total points" value={sg(p.total)} cls={p.total >= 0 ? 'pos' : 'neg'} />
       </div>
     </div>

@@ -142,3 +142,51 @@ export const entrySetTask = (e: any) => {
   const t = toTimer(e);
   return { id: task?.id ? String(task.id) : null, name: t.task, url: t.url, status: String(task?.status?.status || ''), statusType: String(task?.status?.type || '') };
 };
+
+// ───────────────────────── tasks for the Performance tab (winners, overdue, sets) ─────────────────────────
+/** A ClickUp task with just the fields the KPI scoreboard needs. */
+export type PerfTask = {
+  id: string;
+  name: string;
+  status: string; // lower-cased status name, e.g. "in review"
+  statusType: string; // lower-cased status type, e.g. "done"
+  due: number | null; // ms since epoch, or null
+  updated: number; // ms since epoch
+  assignees: number[]; // ClickUp user ids
+  tags: string[]; // tag names
+};
+
+const toPerfTask = (t: any): PerfTask => ({
+  id: String(t.id),
+  name: t.name || '',
+  status: String(t.status?.status || '').toLowerCase(),
+  statusType: String(t.status?.type || '').toLowerCase(),
+  due: t.due_date ? Number(t.due_date) : null,
+  updated: t.date_updated ? Number(t.date_updated) : 0,
+  assignees: Array.isArray(t.assignees) ? t.assignees.map((a: any) => Number(a.id)).filter(Boolean) : [],
+  tags: Array.isArray(t.tags) ? t.tags.map((x: any) => String(x.name || '')) : [],
+});
+
+/** Page through ClickUp's "filtered team tasks" endpoint (100 per page), de-duplicating by id. */
+async function teamTasks(query: string, cap = 12): Promise<PerfTask[]> {
+  const out: PerfTask[] = [];
+  const seen = new Set<string>();
+  for (let page = 0; page < cap; page++) {
+    const { tasks } = await get(`/team/${CONFIG.clickupTeamId}/task?${query}&page=${page}`);
+    const list: any[] = tasks || [];
+    for (const t of list) { const p = toPerfTask(t); if (!seen.has(p.id)) { seen.add(p.id); out.push(p); } }
+    if (list.length < 100) break; // last page
+  }
+  return out;
+}
+
+/** Every task (across the workspace) whose due date falls in [fromMs, toMs): the month's sets and overdue sets. */
+export function perfTasksDueBetween(fromMs: number, toMs: number): Promise<PerfTask[]> {
+  return teamTasks(`due_date_gt=${fromMs - 1}&due_date_lt=${toMs}&include_closed=true&subtasks=true`);
+}
+
+/** Winner / mild-winner tasks (by ClickUp status) last updated in [fromMs, toMs), across the workspace. */
+export function perfWinnersUpdatedBetween(statuses: string[], fromMs: number, toMs: number): Promise<PerfTask[]> {
+  const s = statuses.map((x) => `statuses%5B%5D=${encodeURIComponent(x)}`).join('&');
+  return teamTasks(`${s}&date_updated_gt=${fromMs - 1}&date_updated_lt=${toMs}&include_closed=true&subtasks=true&order_by=updated`);
+}

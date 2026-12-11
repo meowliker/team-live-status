@@ -317,6 +317,14 @@ export type PerfPerson = {
   total: number;
   avgHours: number;
   perDaySets: number;
+  // Winners and overdue counts (from ClickUp), and the set tag breakdown.
+  winners: number; // full winners (+kpiWinnerPoints each)
+  mildWinners: number; // mild winners (+kpiMildWinnerPoints each)
+  overdue: number; // sets still Assigned / In progress past their due date (−kpiOverduePoints each)
+  newConcept: number;
+  aiVideo: number;
+  winnerVar: number;
+  normalSets: number;
   manual: PerfManual[];
   roi: PerfRoi | null;
   ads: PerfAds | null;
@@ -330,8 +338,12 @@ export type PerfState = {
   workingDays: number;
   target: number;
   setPoints: number;
+  winnerPoints: number;
+  mildWinnerPoints: number;
+  overduePoints: number;
   admins: string[];
   adsConnected: boolean;
+  clickupOk: boolean; // whether winners/overdue/sets were read live from ClickUp (false = estimated from tracked time)
   departments: string[];
   people: PerfPerson[];
   upTo: string;
