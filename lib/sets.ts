@@ -79,6 +79,18 @@ export function summary(days: SetDay[], upTo: string): SetsSummary {
   };
 }
 
+/** Days in a month a person's Sets-sheet row is marked "Not done", with the reason typed there (for the KPI overdue). */
+export function notDoneDaysForMonth(name: string, month: string): { date: string; reason: string }[] {
+  const days = load().days;
+  const out: { date: string; reason: string }[] = [];
+  for (const date of Object.keys(days)) {
+    if (!date.startsWith(month)) continue;
+    const row = days[date]?.[name];
+    if (row && notDone(row.status)) out.push({ date, reason: (row.reason || '').trim() });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
 /** Adds the sets sheet to a weekly report (done per request, so edits show straight away even on a cached week) */
 export function withSets(w: WeekReport): WeekReport {
   const today = todayStr();

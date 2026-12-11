@@ -127,10 +127,11 @@ function RulesNote({ data }: { data: PerfState }) {
             <Line label="Creative becomes a winner" value={sg(data.winnerPoints)} cls="pos" />
             <Line label="Creative becomes a mild winner" value={sg(data.mildWinnerPoints)} cls="pos" />
             <Line label="Set still Assigned / In progress past its due date" value={sg(data.overduePoints)} cls="neg" />
+            <Line label="Day marked “Not done” on the Sets sheet" value={sg(data.overduePoints)} cls="neg" />
             <Line label="Added by hand (shoots, training, behaviour…)" value="±" />
           </div>
           <p className="hint" style={{ gridColumn: '1 / -1', margin: 0 }}>
-            A set is overdue only while the editor still holds it (Assigned or In progress). Once it reaches In Review or later it’s never counted against them — a late review is the strategist’s delay. The hours target is {data.hoursPerDay} h for each working day (Mon–Sat) in the month: {data.target} h over {data.workingDays} days. Winners count in the month ClickUp last updated the task. Sets, winners and overdue are read live from ClickUp; the board refreshes every morning after 11:30 IST.
+            A set is overdue only while the editor still holds it (Assigned or In progress). Once it reaches In Review or later it’s never counted against them — a late review is the strategist’s delay. The hours target is {data.hoursPerDay} h for each working day (Mon–Sat) in the month: {data.target} h over {data.workingDays} days. Winners count in the month ClickUp last updated the task. A day you mark “Not done” on the Sets sheet also counts as an overdue set here, with the reason you wrote. Sets, winners and overdue are read live from ClickUp; the board refreshes every morning after 11:30 IST.
           </p>
         </div>
       )}
@@ -180,19 +181,30 @@ const Line = ({ label, value, cls }: { label: string; value: string; cls?: strin
 
 function WhyView({ p }: { p: PerfPerson }) {
   const winLabel = `Winners${p.mildWinners ? ` (${p.winners} full, ${p.mildWinners} mild)` : p.winners ? ` (${p.winners})` : ''}`;
+  const odLabel = `Overdue sets${p.overdue ? ` (${p.overdue}${p.notDone.length ? `, ${p.notDone.length} not done` : ''})` : ''}`;
   return (
-    <div className="kv2">
-      <div>
-        <Line label={`Video sets (${p.sets})`} value={sg(p.setPts)} cls="pos" />
-        <Line label={p.active ? `Hours vs target (${f1(p.hours)} / ${p.target} h)` : 'Hours'} value={p.active ? sg(p.hoursPts) : '–'} cls={p.hoursPts >= 0 ? 'pos' : 'neg'} />
-        <Line label={winLabel} value={p.winnerPts ? sg(p.winnerPts) : '0'} cls="pos" />
+    <>
+      <div className="kv2">
+        <div>
+          <Line label={`Video sets (${p.sets})`} value={sg(p.setPts)} cls="pos" />
+          <Line label={p.active ? `Hours vs target (${f1(p.hours)} / ${p.target} h)` : 'Hours'} value={p.active ? sg(p.hoursPts) : '–'} cls={p.hoursPts >= 0 ? 'pos' : 'neg'} />
+          <Line label={winLabel} value={p.winnerPts ? sg(p.winnerPts) : '0'} cls="pos" />
+        </div>
+        <div>
+          <Line label={odLabel} value={p.overduePts ? sg(p.overduePts) : '0'} cls={p.overduePts < 0 ? 'neg' : undefined} />
+          <Line label="Added by hand" value={p.manualPts ? sg(p.manualPts) : '0'} cls={p.manualPts >= 0 ? 'pos' : 'neg'} />
+          <Line label="Total" value={sg(p.total)} cls={p.total >= 0 ? 'pos' : 'neg'} />
+        </div>
       </div>
-      <div>
-        <Line label={`Overdue sets${p.overdue ? ` (${p.overdue})` : ''}`} value={p.overduePts ? sg(p.overduePts) : '0'} cls={p.overduePts < 0 ? 'neg' : undefined} />
-        <Line label="Added by hand" value={p.manualPts ? sg(p.manualPts) : '0'} cls={p.manualPts >= 0 ? 'pos' : 'neg'} />
-        <Line label="Total" value={sg(p.total)} cls={p.total >= 0 ? 'pos' : 'neg'} />
-      </div>
-    </div>
+      {p.notDone.length > 0 && (
+        <div className="perf-reasons">
+          <div className="hint">Marked “Not done” on the Sets sheet (counted as overdue):</div>
+          {p.notDone.map((nd) => (
+            <div key={nd.date} className="kv-line"><span>{nd.date}</span><b className="neg">{nd.reason || 'no reason given'}</b></div>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -212,7 +224,8 @@ function NumbersView({ p }: { p: PerfPerson }) {
         <Line label="AI video sets" value={String(p.aiVideo)} />
         <Line label="Winner variation sets" value={String(p.winnerVar)} />
         <Line label="Winners / mild" value={`${p.winners} / ${p.mildWinners}`} />
-        <Line label="Overdue sets" value={String(p.overdue)} cls={p.overdue ? 'neg' : undefined} />
+        <Line label="Overdue (ClickUp)" value={String(p.overdueClickup)} cls={p.overdueClickup ? 'neg' : undefined} />
+        <Line label="Not done (Sets sheet)" value={String(p.notDone.length)} cls={p.notDone.length ? 'neg' : undefined} />
         <Line label="Total points" value={sg(p.total)} cls={p.total >= 0 ? 'pos' : 'neg'} />
       </div>
     </div>

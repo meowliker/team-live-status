@@ -24,6 +24,7 @@ import { CONFIG, clickupOn } from './config';
 import * as clickup from './clickup';
 import { engine } from './engine';
 import { getMonth } from './month';
+import { notDoneDaysForMonth } from './sets';
 import { readJson, writeJson } from './store';
 import { addDays, startOfDay, todayStr } from './time';
 import type { PerfAds, PerfEdit, PerfFile, PerfManual, PerfPerson, PerfState } from './types';
@@ -156,7 +157,10 @@ export async function summary(month: string, fresh = false): Promise<PerfState> 
     const setPts = clickupOk ? r1(a?.setPts ?? 0) : r1(sets * CONFIG.kpiSetPoints);
     const winners = a?.winners ?? 0;
     const mildWinners = a?.mildWinners ?? 0;
-    const overdue = a?.overdue ?? 0;
+    // Overdue = ClickUp (still Assigned/In progress past due) + days marked "Not done" on the Sets sheet.
+    const overdueClickup = a?.overdue ?? 0;
+    const notDone = notDoneDaysForMonth(p.name, month);
+    const overdue = overdueClickup + notDone.length;
 
     const active = hours > 0 || sets > 0 || winners > 0 || mildWinners > 0;
     const hoursPts = active ? r1(hours - target) : 0;
@@ -190,6 +194,8 @@ export async function summary(month: string, fresh = false): Promise<PerfState> 
       winners,
       mildWinners,
       overdue,
+      overdueClickup,
+      notDone,
       newConcept: a?.newConcept ?? 0,
       aiVideo: a?.aiVideo ?? 0,
       winnerVar: a?.winnerVar ?? 0,

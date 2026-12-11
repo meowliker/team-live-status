@@ -320,7 +320,9 @@ export type PerfPerson = {
   // Winners and overdue counts (from ClickUp), and the set tag breakdown.
   winners: number; // full winners (+kpiWinnerPoints each)
   mildWinners: number; // mild winners (+kpiMildWinnerPoints each)
-  overdue: number; // sets still Assigned / In progress past their due date (−kpiOverduePoints each)
+  overdue: number; // total overdue: ClickUp (still Assigned/In progress past due) + Sets-sheet "Not done" days (−kpiOverduePoints each)
+  overdueClickup: number; // overdue from ClickUp status alone
+  notDone: { date: string; reason: string }[]; // days marked "Not done" on the Sets sheet, with the typed reason
   newConcept: number;
   aiVideo: number;
   winnerVar: number;
