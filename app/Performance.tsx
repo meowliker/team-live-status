@@ -88,15 +88,17 @@ export default function Performance({ dept, deptColor, timezone, me }: { dept: s
         <div><span>Winners</span><b>{totalWinners}</b><small>{totalOverdue} overdue this month</small></div>
       </div>
 
+      {!data.adsConnected && <div className="hint">Ads ROAS is empty until Meta/Facebook is connected — the column is ready and will fill in per person once it is.</div>}
+
       <div className="scroll">
         <table className="perf-t">
-          <thead><tr><th>#</th><th className="l">Member</th><th className="l">Role</th><th>Hours</th><th>Sets</th><th>Winners</th><th>Overdue</th><th>Total</th></tr></thead>
+          <thead><tr><th>#</th><th className="l">Member</th><th className="l">Role</th><th>Hours</th><th>Sets</th><th>Winners</th><th>Overdue</th><th>Ads ROAS</th><th>Total</th></tr></thead>
           <tbody>
             {people.map((p) => (
               <PersonRow key={p.name} p={p} color={deptColor.get(p.department) || DEPT_COLORS[0]} open={open === p.name}
                 toggle={() => setOpen(open === p.name ? null : p.name)} admin={admin} act={act} month={month} thisMonth={thisMonth} />
             ))}
-            {!people.length && <tr><td colSpan={8}><div className="empty">No one to show for this filter.</div></td></tr>}
+            {!people.length && <tr><td colSpan={9}><div className="empty">No one to show for this filter.</div></td></tr>}
           </tbody>
         </table>
       </div>
@@ -151,10 +153,11 @@ function PersonRow({ p, color, open, toggle, admin, act, month, thisMonth }: {
         <td>{p.sets}</td>
         <td>{p.winners + p.mildWinners ? <span className="pos">{p.winners + p.mildWinners}</span> : <span className="muted">–</span>}</td>
         <td>{p.overdue ? <span className="neg">{p.overdue}</span> : <span className="muted">–</span>}</td>
+        <td>{p.ads && p.ads.running ? <span className={`roas ${p.ads.roas >= 1.2 ? 'good' : p.ads.roas >= 1 ? 'mid' : 'low'}`}>{p.ads.roas.toFixed(2)}</span> : <span className="muted" title="Meta/Facebook not connected yet">—</span>}</td>
         <td><b className={p.total >= 0 ? 'pos' : 'neg'}>{sg(p.total)}</b></td>
       </tr>
       {open && (
-        <tr className="perf-detail"><td colSpan={8}>
+        <tr className="perf-detail"><td colSpan={9}>
           <div className="seg">
             <button className={view === 'why' ? 'on' : ''} onClick={() => setView('why')}>Why this score</button>
             <button className={view === 'numbers' ? 'on' : ''} onClick={() => setView('numbers')}>Numbers</button>
